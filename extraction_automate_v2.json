@@ -1,0 +1,381 @@
+{
+  "name": "extraction_automate",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            { "triggerAtHour": 9 },
+            { "triggerAtHour": 13 },
+            { "triggerAtHour": 5 }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [-400, 0],
+      "id": "7ff9c2c1-d9ce-488f-85a9-6da62cef3013",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "filters": {
+          "q": "Pedido",
+          "receivedAfter": "={{$now.minus({minutes: 30}).toISO()}}"
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [-240, 0],
+      "id": "53e4edfe-1734-4ab7-822a-303fca63eb5d",
+      "name": "Get many messages",
+      "webhookId": "f98539e9-15d3-4fa4-ac82-d579239ef3b6",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "sSTkHdPFDHmzhFbb",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "7365d432-d5fc-4ab1-a6a7-d1904273b4d0",
+              "leftValue": "={{ $now.hour }}",
+              "rightValue": 7,
+              "operator": { "type": "number", "operation": "gte" }
+            },
+            {
+              "id": "da3f001f-7e65-4f36-85a1-8727f1f6c09a",
+              "leftValue": "={{ $now.hour }}",
+              "rightValue": 17,
+              "operator": { "type": "number", "operation": "lt" }
+            },
+            {
+              "id": "406f712f-1678-4c8a-a005-99ff3d38c612",
+              "leftValue": "={{ $now.weekday }}",
+              "rightValue": 1,
+              "operator": { "type": "number", "operation": "gte" }
+            },
+            {
+              "id": "13217554-d9af-4768-b1e4-884adbfba603",
+              "leftValue": "={{ $now.weekday }}",
+              "rightValue": 5,
+              "operator": { "type": "number", "operation": "lte" }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [-64, 0],
+      "id": "9d97ecbb-c086-4382-a8d7-c7c46b6cecb1",
+      "name": "If"
+    },
+    {
+      "parameters": { "options": {} },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [128, -16],
+      "id": "51a50988-32a7-445e-be25-339ce16284ba",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1HveeHCDtLgoBth4tlhU_Yy-2y0KnBgfSwljWlq5ZBaw",
+          "mode": "list",
+          "cachedResultName": "Planilha de Cotações CiaMais",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1HveeHCDtLgoBth4tlhU_Yy-2y0KnBgfSwljWlq5ZBaw/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1HveeHCDtLgoBth4tlhU_Yy-2y0KnBgfSwljWlq5ZBaw/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "thread_id",
+              "lookupValue": "={{ $('Loop Over Items').item.json.threadId }}"
+            }
+          ]
+        },
+        "combineFilters": "=",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [320, -16],
+      "id": "85ae5bf8-7706-491a-b255-a28dc6ff6d17",
+      "name": "Get row(s) in sheet",
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "udajypFFV5yhUcmr",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "check-new-or-pending",
+              "leftValue": "={{ Object.keys($input.first().json).length === 0 || $input.first().json.aprovado === 'pendente' }}",
+              "rightValue": true,
+              "operator": { "type": "boolean", "operation": "equals" }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [512, -16],
+      "id": "a1331837-c5eb-4a58-a81e-5853d5fa34d1",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Analise este email e extraia as informacoes abaixo em JSON.\n\nRegras obrigatorias:\n- Responda SOMENTE com JSON valido, sem markdown, sem explicacoes\n- Todos os valores em letra minuscula e sem acentos\n- campo \"aprovado\": se o email confirmar claramente que foi APROVADO use \"sim\". Se confirmar que foi RECUSADO/NEGADO use \"nao\". Qualquer outro caso use \"pendente\"\n- campo \"vendedor\": se nao encontrar nome do vendedor, use \"ciamais\"\n- campo \"data\": se nao encontrar data, use a data de hoje no formato DD/MM/AAAA: {{ $now.format('dd/MM/yyyy') }}\n- campo \"numero_pedido\": se nao encontrar, use null\n\nFormato de resposta:\n{\n  \"cliente\": \"\",\n  \"aprovado\": \"\",\n  \"vendedor\": \"\",\n  \"data\": \"\",\n  \"numero_pedido\": \"\"\n}\n\nAssunto: {{ $('Loop Over Items').first().json.Subject }}\nEmail: {{ $('Loop Over Items').first().json.snippet }}",
+        "batching": { "batchSize": 1 }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [736, -16],
+      "id": "94c14d3c-573b-4032-a7c9-9d8c2e89f04d",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": { "options": {} },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [736, 208],
+      "id": "6cdd927f-b9ec-46b0-aae8-94fb4e72e471",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "Zm2oeA6nJVZuqfzh",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json.text || '';\nconst clean = raw.replace(/```json|```/g, '').trim();\n\nlet parsed;\ntry {\n  parsed = JSON.parse(clean);\n} catch(e) {\n  // fallback: tenta extrair por regex\n  const get = (key) => {\n    const m = clean.match(new RegExp('\"' + key + '\"\\\\s*:\\\\s*\"([^\"]+)\"'));\n    return m ? m[1] : '';\n  };\n  parsed = {\n    cliente: get('cliente'),\n    aprovado: get('aprovado') || 'pendente',\n    vendedor: get('vendedor') || 'ciamais',\n    data: get('data'),\n    numero_pedido: get('numero_pedido')\n  };\n}\n\n// Normaliza: lowercase + remove acentos\nconst norm = (str) => {\n  if (!str) return '';\n  return String(str)\n    .toLowerCase()\n    .normalize('NFD')\n    .replace(/[\\u0300-\\u036f]/g, '');\n};\n\n// Garante valores padrão\nconst today = new Date();\nconst dd = String(today.getDate()).padStart(2,'0');\nconst mm = String(today.getMonth()+1).padStart(2,'0');\nconst yyyy = today.getFullYear();\nconst todayStr = `${dd}/${mm}/${yyyy}`;\n\nconst aprovadoRaw = norm(parsed.aprovado || '');\nlet aprovado = 'pendente';\nif (aprovadoRaw === 'sim' || aprovadoRaw === 'yes' || aprovadoRaw === 'aprovado') aprovado = 'sim';\nif (aprovadoRaw === 'nao' || aprovadoRaw === 'no' || aprovadoRaw === 'recusado' || aprovadoRaw === 'negado') aprovado = 'nao';\n\nreturn [{\n  json: {\n    cliente: norm(parsed.cliente) || 'desconhecido',\n    aprovado: aprovado,\n    vendedor: norm(parsed.vendedor) || 'ciamais',\n    data: parsed.data || todayStr,\n    numero_pedido: parsed.numero_pedido || '',\n    thread_id: $('Loop Over Items').first().json.threadId,\n    row_exists: Object.keys($('Get row(s) in sheet').first().json).length > 0\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [928, -16],
+      "id": "code-parse-normalize",
+      "name": "Parse e Normaliza"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "check-row-exists",
+              "leftValue": "={{ $json.row_exists }}",
+              "rightValue": true,
+              "operator": { "type": "boolean", "operation": "equals" }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [1120, -16],
+      "id": "if-update-or-insert",
+      "name": "Atualizar ou Inserir?"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1HveeHCDtLgoBth4tlhU_Yy-2y0KnBgfSwljWlq5ZBaw",
+          "mode": "list",
+          "cachedResultName": "Planilha de Cotações CiaMais",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1HveeHCDtLgoBth4tlhU_Yy-2y0KnBgfSwljWlq5ZBaw/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1HveeHCDtLgoBth4tlhU_Yy-2y0KnBgfSwljWlq5ZBaw/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "aprovado": "={{ $json.aprovado }}",
+            "vendedor": "={{ $json.vendedor }}",
+            "thread_id": "={{ $json.thread_id }}"
+          },
+          "matchingColumns": ["thread_id"],
+          "schema": [
+            { "id": "thread_id", "displayName": "thread_id", "required": false, "defaultMatch": true, "display": true, "type": "string", "canBeUsedToMatch": true },
+            { "id": "aprovado", "displayName": "aprovado", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": false },
+            { "id": "vendedor", "displayName": "vendedor", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": false }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [1312, -100],
+      "id": "update-row",
+      "name": "Atualizar linha existente",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "udajypFFV5yhUcmr",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1HveeHCDtLgoBth4tlhU_Yy-2y0KnBgfSwljWlq5ZBaw",
+          "mode": "list",
+          "cachedResultName": "Planilha de Cotações CiaMais",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1HveeHCDtLgoBth4tlhU_Yy-2y0KnBgfSwljWlq5ZBaw/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1HveeHCDtLgoBth4tlhU_Yy-2y0KnBgfSwljWlq5ZBaw/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "data": "={{ $json.data }}",
+            "empresa/cliente": "={{ $json.cliente }}",
+            "cotador/vendedor": "={{ $json.vendedor }}",
+            "aprovado": "={{ $json.aprovado }}",
+            "numero do pedido": "={{ $json.numero_pedido }}",
+            "thread_id": "={{ $json.thread_id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            { "id": "data", "displayName": "data", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true },
+            { "id": "empresa/cliente", "displayName": "empresa/cliente", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true },
+            { "id": "cotador/vendedor", "displayName": "cotador/vendedor", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true },
+            { "id": "aprovado", "displayName": "aprovado", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true },
+            { "id": "numero do pedido", "displayName": "numero do pedido", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true },
+            { "id": "thread_id", "displayName": "thread_id", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [1312, 80],
+      "id": "1ec16acc-c1e3-4bb0-b856-3a34d375f8d6",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "udajypFFV5yhUcmr",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [[{ "node": "Get many messages", "type": "main", "index": 0 }]]
+    },
+    "Get many messages": {
+      "main": [[{ "node": "If", "type": "main", "index": 0 }]]
+    },
+    "If": {
+      "main": [[{ "node": "Loop Over Items", "type": "main", "index": 0 }]]
+    },
+    "Loop Over Items": {
+      "main": [
+        [{ "node": "Get row(s) in sheet", "type": "main", "index": 0 }],
+        [{ "node": "Loop Over Items", "type": "main", "index": 0 }]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [[{ "node": "If1", "type": "main", "index": 0 }]]
+    },
+    "If1": {
+      "main": [[{ "node": "Basic LLM Chain", "type": "main", "index": 0 }]]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [[{ "node": "Basic LLM Chain", "type": "ai_languageModel", "index": 0 }]]
+    },
+    "Basic LLM Chain": {
+      "main": [[{ "node": "Parse e Normaliza", "type": "main", "index": 0 }]]
+    },
+    "Parse e Normaliza": {
+      "main": [[{ "node": "Atualizar ou Inserir?", "type": "main", "index": 0 }]]
+    },
+    "Atualizar ou Inserir?": {
+      "main": [
+        [{ "node": "Atualizar linha existente", "type": "main", "index": 0 }],
+        [{ "node": "Append row in sheet", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "timezone": "America/Sao_Paulo",
+    "callerPolicy": "workflowsFromSameOwner",
+    "executionTimeout": -1,
+    "availableInMCP": false
+  },
+  "versionId": "5542bd9a-4e23-40de-88cc-33da26ee5ada",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "1ea9a76fe79b93aa821b88c4556b5615a727d9a97bf5876f3575d45023613dba"
+  },
+  "id": "YcxYNPWRIToqIDJj",
+  "tags": []
+}
